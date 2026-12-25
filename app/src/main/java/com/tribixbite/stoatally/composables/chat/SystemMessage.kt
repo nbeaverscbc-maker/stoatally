@@ -44,6 +44,7 @@ enum class SystemMessageType(val type: String) {
     USER_JOINED("user_joined"),
     MESSAGE_PINNED("message_pinned"),
     MESSAGE_UNPINNED("message_unpinned"),
+    CALL_STARTED("call_started"),
     TEXT("text")
 }
 
@@ -192,6 +193,15 @@ fun SystemMessage(message: Message) {
                     )
                 }
 
+                SystemMessageType.CALL_STARTED -> {
+                    RichMarkdown(
+                        stringResource(
+                            R.string.system_message_call_started,
+                            system.by.mention()
+                        )
+                    )
+                }
+
                 SystemMessageType.TEXT -> {
                     system.content?.let { RichMarkdown(it) }
                 }
@@ -315,6 +325,15 @@ fun SystemMessageIcon(type: SystemMessageType, modifier: Modifier = Modifier, si
             )
         }
 
+        SystemMessageType.CALL_STARTED -> {
+            Icon(
+                painter = painterResource(R.drawable.icn_call_24dp__fill),
+                contentDescription = stringResource(R.string.system_message_call_started_alt),
+                tint = LocalContentColor.current,
+                modifier = modifier.size(size)
+            )
+        }
+
         SystemMessageType.TEXT -> {
             Icon(
                 painter = painterResource(R.drawable.icn_info_24dp),
@@ -342,16 +361,18 @@ private fun shapeForType(type: SystemMessageType): Shape {
         SystemMessageType.USER_JOINED -> MaterialShapes.Cookie9Sided
         SystemMessageType.MESSAGE_PINNED -> MaterialShapes.Clover4Leaf
         SystemMessageType.MESSAGE_UNPINNED -> MaterialShapes.Clover4Leaf
+        SystemMessageType.CALL_STARTED -> MaterialShapes.Cookie9Sided
         SystemMessageType.TEXT -> MaterialShapes.Square
     }.toShape()
 }
 
-// Type-specific colours: green for joins/adds, red for leaves/bans/kicks, blue for channel edits
+// Type-specific colours: green for joins/adds/calls, red for leaves/bans/kicks, blue for channel edits
 @Composable
 private fun backgroundColourForType(type: SystemMessageType): Color {
     return when (type) {
-        SystemMessageType.USER_JOINED, SystemMessageType.USER_ADDED ->
-            Color(0xFF1B3A2A) // green tint — positive membership events
+        SystemMessageType.USER_JOINED, SystemMessageType.USER_ADDED,
+        SystemMessageType.CALL_STARTED ->
+            Color(0xFF1B3A2A) // green tint — positive membership/call events
         SystemMessageType.USER_LEFT, SystemMessageType.USER_REMOVE ->
             Color(0xFF3A2A1B) // amber tint — neutral departures
         SystemMessageType.USER_BANNED, SystemMessageType.USER_KICKED ->
@@ -369,7 +390,8 @@ private fun backgroundColourForType(type: SystemMessageType): Color {
 @Composable
 private fun contentColourForType(type: SystemMessageType): Color {
     return when (type) {
-        SystemMessageType.USER_JOINED, SystemMessageType.USER_ADDED ->
+        SystemMessageType.USER_JOINED, SystemMessageType.USER_ADDED,
+        SystemMessageType.CALL_STARTED ->
             Color(0xFF7EDB9E) // green
         SystemMessageType.USER_LEFT, SystemMessageType.USER_REMOVE ->
             Color(0xFFDBB07E) // amber

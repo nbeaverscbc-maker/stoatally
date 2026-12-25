@@ -182,6 +182,9 @@ fun StoatTheme(
     val typography = when (requestedUserInterfaceFont) {
         UserInterfaceFont.Default -> StoatTypography
         UserInterfaceFont.GoogleSansFlex -> GoogleTypography
+        UserInterfaceFont.Ubuntu -> UbuntuTypography
+        UserInterfaceFont.Poppins -> PoppinsTypography
+        UserInterfaceFont.ComicNeue -> ComicNeueTypography
     }
 
     MaterialTheme(

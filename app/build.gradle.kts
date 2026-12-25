@@ -65,7 +65,7 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = Integer.parseInt("001_003_409".replace("_", ""), 10)
-        versionName = "1.3.9a"
+        versionName = "1.17"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -104,8 +104,7 @@ android {
         debug {
             isPseudoLocalesEnabled = true
 
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "+debug"
+            applicationIdSuffix = ".dev"
             resValue(
                 "string",
                 "app_name",
@@ -300,7 +299,9 @@ aboutLibraries {
         "cmark",
         "EPL-1.0",
         "BSD-3-Clause",
+        "The 3-Clause BSD License",
         "BSD License",
+        "Public Domain",
         "ML Kit Terms of Service"
     )
     configPath = "compliance"

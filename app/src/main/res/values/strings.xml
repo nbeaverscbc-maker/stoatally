@@ -159,6 +159,7 @@
     <string name="menu">Menu</string>
     <string name="logout">Log out</string>
 
+    <string name="home">Home</string>
     <string name="home_join_jenvolt">Join Jenvolt</string>
     <string name="home_join_jenvolt_description">Jenvolt is the developer-run space for all things Android app and more. Support, feedback go here. Maybe you will get to try out new features! 👀</string>
 
@@ -315,6 +316,8 @@
     <string name="system_message_user_joined">%1$s joined</string>
     <string name="system_message_message_pinned">**%1$s** pinned a message</string>
     <string name="system_message_message_unpinned">**%1$s** unpinned a message</string>
+    <string name="system_message_call_started">**%1$s** started a call</string>
+    <string name="system_message_call_started_alt">Call started</string>
 
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
@@ -657,11 +660,13 @@
     <string name="voice_join_offering_description_one">with %1$s</string>
     <string name="voice_join_offering_description_other">with %1$d others</string>
     <string name="voice_join_permission_rationale_heading">We need your permission</string>
-    <string name="voice_join_permission_rationale_description">To join a voice channel, you need to grant the following permissions:</string>
+    <string name="voice_join_permission_rationale_description">To join a voice channel, you need to grant microphone permission:</string>
     <string name="voice_join_permission_rationale_permission_mic">Your microphone, so others can hear you when unmuted</string>
     <string name="voice_join_permission_rationale_permission_camera">Your camera, so others can see you if you want to share video</string>
-    <string name="voice_join_permission_rationale_assurance">Don\'t worry, we won\'t use your microphone or camera without your permission.</string>
+    <string name="voice_join_permission_rationale_assurance">Don\'t worry, we won\'t use your microphone without your permission.</string>
     <string name="voice_join_permission_rationale_cta">Grant permissions</string>
+    <string name="voice_join_permission_rationale_cta_retry">Try again</string>
+    <string name="voice_join_permission_rationale_cta_settings">Open settings</string>
 
     <string name="voice_error_not_supported">Voice channels are not available at the moment.</string>
     <string name="voice_error_no_nodes">All voice nodes are unavailable at the moment. Please try again later.</string>
@@ -672,12 +677,19 @@
     <string name="voice_screen_sharing">Sharing their screen</string>
     <string name="voice_camera_on">Camera on</string>
 
-    <string name="voice_action_disconnect">Disconnect</string>
+    <string name="voice_action_disconnect">End call</string>
+    <string name="voice_action_mute">Mute</string>
+    <string name="voice_action_unmute">Unmute</string>
+    <string name="voice_notification_ongoing_call">In voice call</string>
+    <string name="voice_notification_fallback_channel_name">Voice call</string>
+    <string name="voice_notification_channel_ongoing">Ongoing call</string>
+    <string name="voice_notification_channel_ongoing_description">Shows an ongoing voice call</string>
 
     <string name="voice_status_connecting">Connecting…</string>
     <string name="voice_status_reconnecting">Reconnecting…</string>
     <string name="voice_status_connected">Connected</string>
     <string name="voice_status_disconnected">No connection</string>
+    <string name="voice_in_call">In call</string>
 
     <string name="spark_notifications_rationale">Stay in the loop</string>
     <string name="spark_notifications_rationale_description">Enable notifications to be kept up to date with messages and mentions.</string>
@@ -1315,6 +1327,7 @@
     <!-- Voice controls -->
     <string name="voice_toggle_mute">Toggle microphone</string>
     <string name="voice_toggle_video">Toggle camera</string>
+    <string name="voice_toggle_deafen">Toggle deafen</string>
     <string name="voice_screen_share">Screen share</string>
 
     <!-- User flags -->
@@ -1334,4 +1347,28 @@
     <string name="password_reset_email_hint">Enter the email for your account</string>
     <string name="password_reset_sent">Password reset email sent. Check your inbox.</string>
     <string name="password_reset_request">Send Reset Email</string>
+    <string name="settings_appearance_typeface_ubuntu">Ubuntu</string>
+    <string name="settings_appearance_typeface_poppins">Poppins</string>
+    <string name="settings_appearance_typeface_comic_neue">Comic Neue</string>
+    <string name="settings_voice_video">Voice &amp; Video</string>
+    <string name="settings_voice_noise_suppression">Noise suppression</string>
+    <string name="settings_voice_echo_cancellation">Echo cancellation</string>
+    <string name="settings_voice_auto_gain">Automatic gain control</string>
+    <string name="settings_voice_device_note">On Android, microphone and speaker selection are handled by the system (Bluetooth, wired headsets, etc.) and call volume follows your system volume. These options control how your microphone is processed during voice calls.</string>
+    <string name="gif_picker_search">Search GIFs</string>
+    <string name="gif_picker_empty">No GIFs found</string>
+    <string name="settings_landing_page">Landing page</string>
+    <string name="settings_landing_use_home">Use Home</string>
+    <string name="settings_landing_use_home_desc">Open the app on the Home screen</string>
+    <string name="settings_landing_use_custom">Use custom</string>
+    <string name="settings_landing_use_custom_desc">Open the app on a channel you choose below</string>
+    <string name="settings_landing_server">Server</string>
+    <string name="settings_landing_channel">Channel</string>
+    <string name="settings_landing_current">The app opens on: %1$s</string>
+    <string name="settings_landing_not_set">No channel selected yet — pick a server and a channel below.</string>
+    <string name="settings_landing_not_set_short">Not set</string>
+    <string name="settings_landing_no_servers">You haven\'t joined any servers yet</string>
+    <string name="settings_landing_no_channels">No channels on this server yet</string>
+    <string name="settings_landing_type_text">Text channel</string>
+    <string name="settings_landing_type_voice">Voice channel</string>
 </resources>

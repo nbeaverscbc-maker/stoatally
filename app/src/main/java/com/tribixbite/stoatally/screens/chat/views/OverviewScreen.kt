@@ -326,29 +326,6 @@ fun OverviewScreen(
                             )
                         }
 
-                        item(key = "changelog") {
-                            OverviewScreenLink(
-                                onClick = {
-                                    navController.navigate("settings/changelogs")
-                                },
-                                backgroundColour = MaterialTheme.colorScheme.errorContainer,
-                                foregroundColour = MaterialTheme.colorScheme.onErrorContainer,
-                                title = {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.icn_wand_shine_24dp),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                        Text(stringResource(R.string.overview_screen_changelog))
-                                    }
-                                },
-                                body = { Text(stringResource(R.string.overview_screen_changelog_description)) }
-                            )
-                        }
                         item(key = "feedback") {
                             OverviewScreenLink(
                                 onClick = {

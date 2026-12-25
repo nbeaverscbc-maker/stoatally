@@ -279,19 +279,6 @@ fun DebugSettingsScreen(
                 }
 
                 Text(
-                    text = "Changelogs",
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(bottom = 10.dp)
-                )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState())
-                ) {
-                    ElevatedButton(onClick = { viewModel.forgetLatestChangelog() }) {
-                        Text("Mark latest changelog as unread")
-                    }
-                }
-
-                Text(
                     text = "Database",
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(bottom = 10.dp)

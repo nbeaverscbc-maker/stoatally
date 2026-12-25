@@ -120,6 +120,8 @@ import com.tribixbite.stoatally.screens.services.DiscoverScreen
 import com.tribixbite.stoatally.screens.settings.AppearanceSettingsScreen
 import com.tribixbite.stoatally.screens.settings.ChangelogsSettingsScreen
 import com.tribixbite.stoatally.screens.settings.ChatSettingsScreen
+import com.tribixbite.stoatally.screens.settings.VoiceVideoSettingsScreen
+import com.tribixbite.stoatally.screens.settings.LandingSettingsScreen
 import com.tribixbite.stoatally.screens.settings.DebugSettingsScreen
 import com.tribixbite.stoatally.screens.settings.ExperimentsSettingsScreen
 import com.tribixbite.stoatally.screens.settings.LanguagePickerSettingsScreen
@@ -857,6 +859,8 @@ fun AppEntrypoint(
                     composable("settings/profile") { ProfileSettingsScreen(navController) }
                     composable("settings/sessions") { SessionManagementScreen(navController) }
                     composable("settings/appearance") { AppearanceSettingsScreen(navController) }
+                    composable("settings/voice-video") { VoiceVideoSettingsScreen(navController) }
+                    composable("settings/landing") { LandingSettingsScreen(navController) }
                     composable("settings/chat") { ChatSettingsScreen(navController) }
                     composable("settings/debug") { DebugSettingsScreen(navController) }
                     composable("settings/experiments") { ExperimentsSettingsScreen(navController) }
@@ -963,7 +967,7 @@ fun AppEntrypoint(
                 }
             }
 
-            if (showVoiceUI) { // if tapped outside the voice UI, close it
+            if (showVoiceUI) { // tapped outside the call UI -> minimize (the call keeps running)
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -976,47 +980,40 @@ fun AppEntrypoint(
                 )
             }
 
-            AnimatedVisibility(
-                visible = showVoiceUI,
-                modifier = Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically(
-                    initialOffsetY = { it -> it },
-                    animationSpec = tween(
-                        durationMillis = 300,
-                        easing = EasingTokens.EmphasizedDecelerate
+            // The call UI stays composed while a call is active so the LiveKit
+            // room survives minimize/expand. Tapping outside or pressing back
+            // only minimizes it into a floating card (matching the web app) and
+            // the call keeps running; the red hang-up button is the only way to
+            // end it.
+            voiceChannelId?.let { channelId ->
+                Box(
+                    // Expanded sheet anchors to the bottom (full width); the
+                    // minimized floating card anchors top-right so it never
+                    // covers the chat input bar — matching the web app, whose
+                    // floating call card also defaults to the top-right.
+                    Modifier.align(
+                        if (showVoiceUI) Alignment.BottomCenter
+                        else Alignment.TopEnd
                     )
-                ),
-                exit = slideOutVertically(
-                    targetOffsetY = { it -> it },
-                    animationSpec = tween(
-                        durationMillis = 300,
-                        easing = EasingTokens.EmphasizedDecelerate
-                    )
-                )
-            ) {
-                // We need a box as applying the padding elsewhere leads to either
-                // janky animation or layout
-                Box(Modifier.safeDrawingPadding()) {
-                    Card(
-                        Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 600.dp)
-                            .padding(8.dp)
-                    ) {
+                ) {
+                    // We need a box as applying the padding elsewhere leads to either
+                    // janky animation or layout
+                    Box(Modifier.safeDrawingPadding()) {
                         VoicePermissionSwitch(
                             onCancel = {
                                 showVoiceUI = false
+                                voiceChannelId = null
                             }
                         ) {
-                            voiceChannelId?.let {
-                                VoiceSheet(
-                                    it,
-                                    onDisconnect = {
-                                        showVoiceUI = false
-                                        voiceChannelId = null
-                                    }
-                                )
-                            }
+                            VoiceSheet(
+                                channelId,
+                                minimized = !showVoiceUI,
+                                onExpand = { showVoiceUI = true },
+                                onDisconnect = {
+                                    showVoiceUI = false
+                                    voiceChannelId = null
+                                }
+                            )
                         }
                     }
                 }

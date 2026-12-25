@@ -148,6 +148,7 @@ fun MessageField(
     onAddAttachment: () -> Unit,
     onCommitAttachment: (Uri) -> Unit,
     onPickEmoji: () -> Unit,
+    onOpenGifs: () -> Unit = {},
     onSendMessage: () -> Unit,
     channelType: ChannelType,
     channelName: String,
@@ -597,6 +598,23 @@ fun MessageField(
                     .padding(4.dp)
                     .testTag("pick_emoji")
             )
+
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .size(32.dp)
+                    .clickable {
+                        focusManager.clearFocus()
+                        onOpenGifs()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "GIF",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                )
+            }
 
             Spacer(modifier = Modifier.width(8.dp))
 

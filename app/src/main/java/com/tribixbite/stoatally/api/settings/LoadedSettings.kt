@@ -17,6 +17,9 @@ enum class MessageReplyStyle {
 enum class UserInterfaceFont {
     Default,
     GoogleSansFlex,
+    Ubuntu,
+    Poppins,
+    ComicNeue,
 }
 
 typealias SpecialEmbedSettings = AndroidSpecificSettingsSpecialEmbedSettings
@@ -28,7 +31,10 @@ object LoadedSettings {
     var experimentsEnabled by mutableStateOf(false)
     var specialEmbedSettings by mutableStateOf(SpecialEmbedSettings())
     var poorlyFormedSettingsKeys by mutableStateOf(emptySet<String>())
-    var font by mutableStateOf(UserInterfaceFont.Default)
+    var font by mutableStateOf(UserInterfaceFont.Ubuntu)
+    var voiceNoiseSuppression by mutableStateOf(true)
+    var voiceEchoCancellation by mutableStateOf(true)
+    var voiceAutoGainControl by mutableStateOf(true)
 
     fun hydrateWithSettings(settings: SyncedSettings) {
         this.theme = settings.android.theme?.let {
@@ -45,7 +51,7 @@ object LoadedSettings {
             } catch (e: Exception) {
                 null
             }
-        } ?: UserInterfaceFont.Default
+        } ?: UserInterfaceFont.Ubuntu
     }
 
     fun reset() {
@@ -54,6 +60,9 @@ object LoadedSettings {
         avatarRadius = 50
         specialEmbedSettings = SpecialEmbedSettings()
         poorlyFormedSettingsKeys = emptySet()
-        font = UserInterfaceFont.Default
+        font = UserInterfaceFont.Ubuntu
+        voiceNoiseSuppression = true
+        voiceEchoCancellation = true
+        voiceAutoGainControl = true
     }
 }

@@ -20,6 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -78,6 +83,29 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    // Landing page summary (Settings → Landing page): shows the current
+    // choice on the settings row. Reads live from the KV store + caches so
+    // the subtitle updates after the user picks a landing channel.
+    val landingKv = remember { KVStorage(context) }
+    var landingMode by remember { mutableStateOf("home") }
+    var landingChannelId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        landingMode = landingKv.get("landing/mode") ?: "home"
+        landingChannelId = landingKv.get("landing/channelId")
+    }
+    val landingSubtitle = if (landingMode == "custom") {
+        val ch = landingChannelId?.let { StoatAPI.channelCache[it] }
+        val chName = ch?.name
+        val srvName = ch?.server?.let { StoatAPI.serverCache[it]?.name }
+        when {
+            chName != null && srvName != null -> "$srvName › $chName"
+            chName != null -> chName
+            else -> stringResource(R.string.settings_landing_not_set_short)
+        }
+    } else {
+        stringResource(R.string.home)
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -225,6 +253,52 @@ fun SettingsScreen(
                             .testTag("settings_view_appearance")
                             .clickable {
                                 navController.navigate("settings/appearance")
+                            }
+                    )
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                text = stringResource(id = R.string.settings_voice_video)
+                            )
+                        },
+                        leadingContent = {
+                            Icon(
+                                painter = painterResource(id = R.drawable.icn_headset_24dp),
+                                contentDescription = null
+                            )
+                        },
+                        modifier = Modifier
+                            .testTag("settings_view_voice_video")
+                            .clickable {
+                                navController.navigate("settings/voice-video")
+                            }
+                    )
+
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                text = stringResource(id = R.string.settings_landing_page)
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = landingSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        leadingContent = {
+                            SettingsIcon {
+                                Icon(
+                                    painter = painterResource(R.drawable.icn_home_24dp),
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .testTag("settings_view_landing")
+                            .clickable {
+                                navController.navigate("settings/landing")
                             }
                     )
 
@@ -420,26 +494,9 @@ fun SettingsScreen(
                         )
                     }
 
-                    ListItem(
-                        headlineContent = {
-                            Text(
-                                text = stringResource(id = R.string.settings_changelogs)
-                            )
-                        },
-                        leadingContent = {
-                            SettingsIcon {
-                                Icon(
-                                    painter = painterResource(R.drawable.icn_wand_shine_24dp),
-                                    contentDescription = null,
-                                )
-                            }
-                        },
-                        modifier = Modifier
-                            .testTag("settings_view_changelogs")
-                            .clickable {
-                                navController.navigate("settings/changelogs")
-                            }
-                    )
+                    // Changelogs removed from settings (fork has no upstream
+                    // changelog feed worth showing); the route and screen still
+                    // exist but nothing navigates to them.
 
                     ListItem(
                         headlineContent = {

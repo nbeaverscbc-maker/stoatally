@@ -74,8 +74,11 @@ import com.tribixbite.stoatally.composables.screens.settings.appearance.ColourCh
 import com.tribixbite.stoatally.composables.screens.settings.appearance.CornerRadiusPicker
 import com.tribixbite.stoatally.core.model.data.OverridableColourScheme
 import com.tribixbite.stoatally.sheets.ColourPickerSheet
+import com.tribixbite.stoatally.ui.theme.ComicNeue
 import com.tribixbite.stoatally.ui.theme.GoogleSansFlex
 import com.tribixbite.stoatally.ui.theme.Inter
+import com.tribixbite.stoatally.ui.theme.Poppins
+import com.tribixbite.stoatally.ui.theme.Ubuntu
 import com.tribixbite.stoatally.ui.theme.Theme
 import com.tribixbite.stoatally.ui.theme.applyFromKeyValueMap
 import com.tribixbite.stoatally.ui.theme.getFieldByName
@@ -421,16 +424,13 @@ fun AppearanceSettingsScreen(
                     Modifier
                         .padding(horizontal = 8.dp)
                         .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ToggleButton(
                         checked = LoadedSettings.font == UserInterfaceFont.Default,
                         onCheckedChange = { viewModel.saveNewFont(UserInterfaceFont.Default) },
-                        shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                        modifier = Modifier
-                            .semantics { role = Role.RadioButton }
-                            .weight(1f),
+                        modifier = Modifier.semantics { role = Role.RadioButton },
                     ) {
                         Text(
                             stringResource(R.string.settings_appearance_typeface_default),
@@ -438,12 +438,39 @@ fun AppearanceSettingsScreen(
                         )
                     }
                     ToggleButton(
+                        checked = LoadedSettings.font == UserInterfaceFont.Ubuntu,
+                        onCheckedChange = { viewModel.saveNewFont(UserInterfaceFont.Ubuntu) },
+                        modifier = Modifier.semantics { role = Role.RadioButton },
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_appearance_typeface_ubuntu),
+                            fontFamily = Ubuntu
+                        )
+                    }
+                    ToggleButton(
+                        checked = LoadedSettings.font == UserInterfaceFont.Poppins,
+                        onCheckedChange = { viewModel.saveNewFont(UserInterfaceFont.Poppins) },
+                        modifier = Modifier.semantics { role = Role.RadioButton },
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_appearance_typeface_poppins),
+                            fontFamily = Poppins
+                        )
+                    }
+                    ToggleButton(
+                        checked = LoadedSettings.font == UserInterfaceFont.ComicNeue,
+                        onCheckedChange = { viewModel.saveNewFont(UserInterfaceFont.ComicNeue) },
+                        modifier = Modifier.semantics { role = Role.RadioButton },
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_appearance_typeface_comic_neue),
+                            fontFamily = ComicNeue
+                        )
+                    }
+                    ToggleButton(
                         checked = LoadedSettings.font == UserInterfaceFont.GoogleSansFlex,
                         onCheckedChange = { viewModel.saveNewFont(UserInterfaceFont.GoogleSansFlex) },
-                        shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                        modifier = Modifier
-                            .semantics { role = Role.RadioButton }
-                            .weight(1f),
+                        modifier = Modifier.semantics { role = Role.RadioButton },
                     ) {
                         Text(
                             stringResource(R.string.settings_appearance_typeface_google_sans_flex),

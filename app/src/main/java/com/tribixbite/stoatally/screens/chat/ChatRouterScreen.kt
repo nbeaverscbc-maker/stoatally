@@ -80,7 +80,6 @@ import com.tribixbite.stoatally.callbacks.ActionChannel
 import com.tribixbite.stoatally.composables.chat.DisconnectedNotice
 import com.tribixbite.stoatally.composables.screens.chat.drawer.ChannelSideDrawer
 import com.tribixbite.stoatally.dialogs.NotificationRationaleDialog
-import com.tribixbite.stoatally.internals.Changelogs
 import com.tribixbite.stoatally.internals.extensions.zero
 import com.tribixbite.stoatally.persistence.KVStorage
 import com.tribixbite.stoatally.screens.chat.dialogs.safety.ReportMessageDialog
@@ -154,9 +153,6 @@ class ChatRouterViewModel @Inject constructor(
     @ApplicationContext val context: Context
 ) : ViewModel() {
     var currentDestination by mutableStateOf<ChatRouterDestination>(ChatRouterDestination.default)
-    var latestChangelogRead by mutableStateOf(true)
-    var latestChangelog by mutableStateOf("")
-    var latestChangelogBody by mutableStateOf("")
     var showNotificationRationale by mutableStateOf(false)
     var showEarlyAccessSpark by mutableStateOf(false)
     var showSwipeToReplySpark by mutableStateOf(false)
@@ -164,26 +160,17 @@ class ChatRouterViewModel @Inject constructor(
     // Target message ID for scroll-to-reply (upstream #23)
     var scrollToMessageId by mutableStateOf<String?>(null)
 
-    private val changelogs = Changelogs(context, kvStorage)
-
     init {
         viewModelScope.launch {
-            val current = kvStorage.get("currentDestination")
-            setSaveDestination(ChatRouterDestination.fromString(current ?: ""))
-
-            try {
-                latestChangelogRead = changelogs.hasSeenCurrent()
-                val code = changelogs.getLatestChangelogCode()
-                if (code != null) {
-                    latestChangelog = code
-                    latestChangelogBody =
-                        changelogs.fetchChangelogByVersionCode(code.toLong()).rendered
-                    if (!latestChangelogRead) {
-                        changelogs.markAsSeen()
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
+            // Landing page setting (Settings → Landing page): "home" (default)
+            // opens on the Home screen; "custom" opens on the channel chosen
+            // there. This replaces the old restore-last-destination behaviour.
+            val landingMode = kvStorage.get("landing/mode")
+            val landingChannelId = kvStorage.get("landing/channelId")
+            if (landingMode == "custom" && !landingChannelId.isNullOrBlank()) {
+                setSaveDestination(ChatRouterDestination.Channel(landingChannelId))
+            } else {
+                setSaveDestination(ChatRouterDestination.default)
             }
 
             val seenEarlyAccess = kvStorage.getBoolean("spark/earlyAccess/dismissed")
@@ -675,16 +662,8 @@ fun ChatRouterScreen(
         }
     }
 
-    if (!viewModel.latestChangelogRead) {
-        ChangelogSheet(
-            versionName = viewModel.latestChangelog,
-            versionIsHistorical = false,
-            renderedContents = viewModel.latestChangelogBody,
-            onDismiss = {
-                viewModel.latestChangelogRead = true
-            }
-        )
-    }
+    // Changelog auto-popup removed: the fork doesn't ship an upstream
+    // changelog feed, so popping a sheet on launch is just noise.
 
     if (showPlatformModDMHint) {
         AlertDialog(

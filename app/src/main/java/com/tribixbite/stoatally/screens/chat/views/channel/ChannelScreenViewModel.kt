@@ -384,6 +384,17 @@ class ChannelScreenViewModel @Inject constructor(
         }
     }
 
+    fun sendGifMessage(url: String) {
+        val sendChannelId = channel?.id ?: return
+        viewModelScope.launch {
+            try {
+                sendMessage(sendChannelId, url)
+            } catch (e: Exception) {
+                Log.e("ChannelScreenViewModel", "Failed to send GIF", e)
+            }
+        }
+    }
+
     fun sendPendingMessage() {
         if (editingMessage != null) {
             viewModelScope.launch {

@@ -229,6 +229,38 @@ fun ChannelSideDrawer(
                                 )
                         )
                     }
+                    // Home button (web parity): the web server-list rail puts a
+                    // house-icon Home button above the user avatar. Tap navigates
+                    // to the Overview/DM-list home; the dot mirrors web's pending
+                    // friend-request badge (same primary dot as channel unreads).
+                    Box(
+                        Modifier
+                            .padding(8.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                onDestinationChanged(ChatRouterDestination.defaultForDMList)
+                                scope.launch {
+                                    drawerState?.close()
+                                }
+                            }
+                            .size(48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.icn_home_24dp),
+                            contentDescription = stringResource(R.string.home)
+                        )
+                        if (FriendRequests.getIncoming().isNotEmpty()) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(end = 7.dp, top = 7.dp)
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                            )
+                        }
+                    }
                     UserAvatar(
                         username = StoatAPI.userCache[StoatAPI.selfId]?.let {
                             User.resolveDefaultName(

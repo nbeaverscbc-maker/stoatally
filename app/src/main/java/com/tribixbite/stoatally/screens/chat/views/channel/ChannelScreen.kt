@@ -129,6 +129,7 @@ import com.tribixbite.stoatally.callbacks.ActionChannel
 import com.tribixbite.stoatally.composables.chat.DateDivider
 import com.tribixbite.stoatally.composables.chat.Message
 import com.tribixbite.stoatally.composables.chat.MessageField
+import com.tribixbite.stoatally.composables.gif.GifPickerSheet
 import com.tribixbite.stoatally.composables.chat.SystemMessage
 import com.tribixbite.stoatally.composables.chat.UnsupportedMessage
 import com.tribixbite.stoatally.composables.emoji.EmojiPicker
@@ -696,6 +697,26 @@ fun ChannelScreen(
                         }
                     },
                     actions = {
+                        // Phone icon: join / return to the channel's voice call from
+                        // the top bar (DMs and groups included), replacing the old
+                        // in-list join card and matching the web client's placement.
+                        if ((viewModel.channel?.channelType == ChannelType.DirectMessage ||
+                                viewModel.channel?.channelType == ChannelType.Group ||
+                                viewModel.channel?.voice != null) &&
+                            channelPermissions has PermissionBit.Connect &&
+                            Experiments.useVoiceChats2p0.isEnabled
+                        ) {
+                            IconButton(onClick = {
+                                scope.launch {
+                                    ActionChannel.send(Action.OpenVoiceChannelOverlay(channelId))
+                                }
+                            }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.icn_call_24dp__fill),
+                                    contentDescription = stringResource(R.string.voice_join_offering),
+                                )
+                            }
+                        }
                         IconButton(onClick = {
                             scope.launch {
                                 ActionChannel.send(
@@ -1097,12 +1118,11 @@ fun ChannelScreen(
                                     }
                                 }
 
-                                if (viewModel.channel?.voice != null &&
-                                    channelPermissions has PermissionBit.Connect &&
-                                    Experiments.useVoiceChats2p0.isEnabled
-                                ) {
-                                    JoinVoiceChannelButton(channelId)
-                                }
+                                // Voice join affordance moved to the top bar as a
+                                // phone icon (TopAppBar actions above), matching the
+                                // web client's placement. Conditions for showing it:
+                                // DM/Group/voice-capable channel + Connect permission
+                                // + Voice Chats 2.0 experiment enabled.
                             }
                         }
 
@@ -1217,9 +1237,11 @@ fun ChannelScreen(
                                             }
                                         }
 
+                                        var showGifPicker by remember { mutableStateOf(false) }
                                         MessageField(
                                             initialValue = viewModel.initialTextFieldValue,
                                             initialValueDirtyMarker = viewModel.initialTextFieldValueDirtyMarker,
+                                            onOpenGifs = { showGifPicker = true },
                                             onValueChange = viewModel::putDraftContent,
                                             onAddAttachment = {
                                                 if (viewModel.activePane == ChannelScreenActivePane.AttachmentPicker) {
@@ -1268,6 +1290,15 @@ fun ChannelScreen(
                                                 viewModel.putDraftContent("", true)
                                             }
                                         )
+                                        if (showGifPicker) {
+                                            GifPickerSheet(
+                                                onSendGif = { url ->
+                                                    viewModel.sendGifMessage(url)
+                                                    showGifPicker = false
+                                                },
+                                                onDismiss = { showGifPicker = false },
+                                            )
+                                        }
 
                                         DropdownMenu(
                                             expanded = viewModel.activePane == ChannelScreenActivePane.AttachmentPicker && notEnoughSpaceForPanes,
