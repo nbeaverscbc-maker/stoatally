@@ -26,7 +26,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,14 +37,14 @@ import com.tribixbite.stoatally.api.gifbox.GifboxApi
 import com.tribixbite.stoatally.api.gifbox.GifboxGif
 import com.tribixbite.stoatally.composables.generic.RemoteImage
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
- * GIF picker sheet (gifbox), ported from the web client's GifPicker.
+ * GIF picker sheet (gifbox).
  *
- * Opens with a trending ("featured") grid; typing searches. Tapping a GIF
- * sends its share URL into the channel as a plain message (the server embeds
- * it) and fires a share beacon, exactly like the web picker.
+ * Opens with a trending grid; typing searches. Tapping a GIF sends its
+ * public URL into the channel as a plain message (the server embeds it).
+ * The self-hosted gifbox service has no share-beacon route, so there is
+ * no tracking call — unlike the web picker.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,16 +55,20 @@ fun GifPickerSheet(
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<GifboxGif>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(query) {
         // Debounce typing so we don't hit the API per keystroke.
         delay(350)
         loading = true
-        results = try {
+        val outcome = runCatching {
             (if (query.isBlank()) GifboxApi.featured() else GifboxApi.search(query)).results
-        } catch (e: Exception) {
-            emptyList()
+        }
+        results = outcome.getOrDefault(emptyList())
+        // Show the real failure (auth, DNS, parse) instead of a silent
+        // "no GIFs" — that masking is what made the picker look dead.
+        error = outcome.exceptionOrNull()?.let { e ->
+            (e.message ?: e::class.simpleName)?.take(180)
         }
         loading = false
     }
@@ -91,9 +94,19 @@ fun GifPickerSheet(
                     .fillMaxWidth()
                     .height(420.dp),
             ) {
+                val err = error
                 when {
                     loading -> CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.Center),
+                    )
+
+                    err != null -> Text(
+                        text = err,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 24.dp),
                     )
 
                     results.isEmpty() -> Text(
@@ -111,19 +124,13 @@ fun GifPickerSheet(
                     ) {
                         items(results, key = { it.id }) { gif ->
                             RemoteImage(
-                                url = gif.media?.thumbnail
-                                    ?: gif.media?.poster
-                                    ?: gif.media?.gifLow
-                                    ?: gif.url,
-                                description = gif.title,
+                                url = gif.previewUrl() ?: gif.url,
+                                description = null,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1.5f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        onSendGif(gif.url)
-                                        scope.launch { GifboxApi.share(gif.id) }
-                                    },
+                                    .clickable { onSendGif(gif.url) },
                                 allowAnimation = false,
                             )
                         }
