@@ -29,6 +29,11 @@ Key additions over upstream:
 - **Copy text/ID** directly from message context menu
 - **Mark as unread**, collapsible categories, and many bug fixes
 
+> **Home-lab fork changes**: this fork carries our own modifications on top
+> (voice-call fixes, push notifications, font picker, GIF picker, landing
+> page, and more) — see [FORK-CHANGES.md](FORK-CHANGES.md) for the detailed
+> changelog.
+
 ## Stack
 
 - [Kotlin](https://kotlinlang.org/)
