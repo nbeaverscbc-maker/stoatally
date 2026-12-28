@@ -1035,12 +1035,24 @@ private fun JBMCodeBlockContent(node: ASTNode, modifier: Modifier) {
             ?.getTextInNode(state.sourceText)?.toString()
     }
     val codeFenceContent = remember(node) {
-        node.children
-            .filter { it.type == MarkdownTokenTypes.CODE_FENCE_CONTENT || it.type == MarkdownTokenTypes.EOL }
-            .joinToString("") {
-                it.getTextInNode(state.sourceText).toString()
-            }
-            .trim()
+        if (node.type == MarkdownElementTypes.CODE_BLOCK) {
+            // Indented code block (4-space indent): children are CODE_LINE +
+            // EOL and each line keeps its raw leading indentation, so strip
+            // the CommonMark 4-space indent per line.
+            node.children
+                .filter { it.type != MarkdownTokenTypes.EOL }
+                .joinToString("\n") {
+                    it.getTextInNode(state.sourceText).toString().removePrefix("    ")
+                }
+                .trim()
+        } else {
+            node.children
+                .filter { it.type == MarkdownTokenTypes.CODE_FENCE_CONTENT || it.type == MarkdownTokenTypes.EOL }
+                .joinToString("") {
+                    it.getTextInNode(state.sourceText).toString()
+                }
+                .trim()
+        }
     }
     val annotatedContent = remember(codeFenceLanguage, codeFenceContent) {
         val canAnnotate = codeFenceLanguage != null
@@ -1161,7 +1173,8 @@ private fun JBMBlock(node: ASTNode, modifier: Modifier, nestingCounter: Int = 0)
             Spacer(Modifier.height(4.dp))
         }
 
-        MarkdownElementTypes.CODE_FENCE -> {
+        MarkdownElementTypes.CODE_FENCE,
+        MarkdownElementTypes.CODE_BLOCK -> {
             if (LocalJBMarkdownTreeState.current.singleLine) {
                 Text(
                     text = buildAnnotatedString {

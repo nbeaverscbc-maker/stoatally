@@ -3,7 +3,7 @@
 A detailed changelog of every modification made to this fork for our home
 lab, newest work first. Baseline: the `tribixbite/stoatally` fork of
 `stoatchat/for-android` (AGPL; upstream dormant since 2026-02-28).
-Current version: **1.17** (versionCode 1003409), branch `dev`.
+Current version: **1.18** (versionCode 1003410), branch `dev`.
 
 Companion to the upstream
 [fork-changes page](https://tribixbite.github.io/stoatally/reference/fork-changes/)
@@ -200,7 +200,20 @@ icons). Old vectors backed up outside the repo.
 ### 3.8 Version scheme (2026-12-22, dev13/14)
 `versionName` bumped +1 minor per shipped build, devN suffix deleted. All
 three version displays read `BuildConfig.VERSION_NAME` — one edit covers
-all. Shipped builds: dev4→dev18 ≈ versionName 1.13→1.17.
+all. Shipped builds: dev4→dev19 ≈ versionName 1.13→1.18.
+
+### 3.9 Indented code block rendering fix (2026-12-28, dev19, versionName 1.18)
+Messages with 4-space-indented code (config / YAML / log snippets) rendered
+as an orange "[Unknown block type CODE_BLOCK]" label. Root cause: the Kotlin
+fallback markdown renderer (markdown/jbm/JBMRenderer.kt, built on
+intellij-markdown 0.7.3) handled fenced code blocks (CODE_FENCE) but had no
+branch for indented code blocks (CODE_BLOCK — the element type the parser
+emits for 4-space-indented code), so those nodes fell through to the
+unknown-block else. Fix: the CODE_FENCE branch now also accepts CODE_BLOCK,
+and JBMCodeBlockContent extracts indented-block text from its CODE_LINE
+children, stripping the CommonMark 4-space indent per line. Styling matches
+fenced blocks; indented blocks carry no fence language, so they render
+unhighlighted under the default label.
 
 ---
 
