@@ -3,7 +3,7 @@
 A detailed changelog of every modification made to this fork for our home
 lab, newest work first. Baseline: the `tribixbite/stoatally` fork of
 `stoatchat/for-android` (AGPL; upstream dormant since 2026-02-28).
-Current version: **1.18** (versionCode 1003410), branch `dev`.
+Current version: **1.19** (versionCode 1003411), branch `dev`.
 
 Companion to the upstream
 [fork-changes page](https://tribixbite.github.io/stoatally/reference/fork-changes/)
@@ -200,7 +200,7 @@ icons). Old vectors backed up outside the repo.
 ### 3.8 Version scheme (2026-12-22, dev13/14)
 `versionName` bumped +1 minor per shipped build, devN suffix deleted. All
 three version displays read `BuildConfig.VERSION_NAME` — one edit covers
-all. Shipped builds: dev4→dev19 ≈ versionName 1.13→1.18.
+all. Shipped builds: dev4→dev20 ≈ versionName 1.13→1.19.
 
 ### 3.9 Indented code block rendering fix (2026-12-28, dev19, versionName 1.18)
 Messages with 4-space-indented code (config / YAML / log snippets) rendered
@@ -214,6 +214,13 @@ and JBMCodeBlockContent extracts indented-block text from its CODE_LINE
 children, stripping the CommonMark 4-space indent per line. Styling matches
 fenced blocks; indented blocks carry no fence language, so they render
 unhighlighted under the default label.
+
+### 3.10 Copy button on code blocks (2026-12-28, dev20, versionName 1.19)
+JBMCodeBlockContent (used for both fenced and indented code blocks) now has
+a "Copy" text button in its header row: copies the block's full text to the
+clipboard and shows the standard "Copied to clipboard" toast, matching the
+message context menu's copy pattern. Text button rather than an icon because
+the app ships only material-icons-core (no ContentCopy glyph).
 
 ---
 

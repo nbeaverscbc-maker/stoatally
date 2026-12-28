@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +30,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -1023,6 +1026,8 @@ val languageDisplayNamedResource = mapOf(
 @Composable
 private fun JBMCodeBlockContent(node: ASTNode, modifier: Modifier) {
     val state = LocalJBMarkdownTreeState.current
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
 
     val uiMode = LocalConfiguration.current.uiMode
     val systemIsDark =
@@ -1084,16 +1089,37 @@ private fun JBMCodeBlockContent(node: ASTNode, modifier: Modifier) {
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(8.dp)
     ) {
-        Text(
-            text = languageDisplayNamedResource[
-                languageAliases[codeFenceLanguage]
-                    ?: SyntaxLanguage.getByName(codeFenceLanguage ?: "")
-            ]?.let {
-                stringResource(it)
-            } ?: stringResource(R.string.programming_language_default),
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(vertical = 4.dp)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = languageDisplayNamedResource[
+                    languageAliases[codeFenceLanguage]
+                        ?: SyntaxLanguage.getByName(codeFenceLanguage ?: "")
+                ]?.let {
+                    stringResource(it)
+                } ?: stringResource(R.string.programming_language_default),
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+            TextButton(
+                onClick = {
+                    clipboard.setText(AnnotatedString(codeFenceContent))
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.copied),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            ) {
+                Text(
+                    text = stringResource(R.string.copy),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
         Box(
             modifier = Modifier.horizontalScroll(rememberScrollState())
         ) {
