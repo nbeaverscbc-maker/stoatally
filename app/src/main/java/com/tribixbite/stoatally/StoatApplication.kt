@@ -3,6 +3,7 @@ package com.tribixbite.stoatally
 import android.app.Application
 import android.os.Build
 import android.os.StrictMode
+import com.giphy.sdk.ui.Giphy
 import com.google.android.material.color.DynamicColors
 import dagger.hilt.android.HiltAndroidApp
 import logcat.AndroidLogcatLogger
@@ -17,6 +18,14 @@ class StoatApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AndroidLogcatLogger.installOnDebuggableApp(this, minPriority = LogPriority.VERBOSE)
+
+        // Initialise the Giphy SDK so the Giphy GIF source works alongside
+        // gifbox. The key lives in stoatbuild.properties (git-ignored) and is
+        // surfaced via BuildConfig; if it's unset we skip init instead of
+        // crashing — gifbox keeps working either way.
+        if (!BuildConfig.GIPHY_API_KEY.isNullOrBlank()) {
+            runCatching { Giphy.configure(this, BuildConfig.GIPHY_API_KEY, true) }
+        }
 
         if (BuildConfig.DEBUG) {
             // Enable strict mode primarily to catch non-API usage, although we detect all

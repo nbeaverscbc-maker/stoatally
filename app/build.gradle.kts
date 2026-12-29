@@ -64,8 +64,8 @@ android {
         applicationId = "com.tribixbite.stoatally"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = Integer.parseInt("001_003_411".replace("_", ""), 10)
-        versionName = "1.19"
+        versionCode = Integer.parseInt("001_003_412".replace("_", ""), 10)
+        versionName = "1.20"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -99,6 +99,11 @@ android {
                 "FLAVOUR_ID",
                 "\"${buildproperty("build.flavour_id", "RVX_BUILD_FLAVOUR_ID")}\""
             )
+            buildConfigField(
+                "String",
+                "GIPHY_API_KEY",
+                "\"${buildproperty("giphy.api.key", "GIPHY_API_KEY") ?: ""}\""
+            )
         }
 
         debug {
@@ -120,6 +125,11 @@ android {
                 "String",
                 "FLAVOUR_ID",
                 "\"${buildproperty("build.flavour_id", "RVX_BUILD_FLAVOUR_ID")}\""
+            )
+            buildConfigField(
+                "String",
+                "GIPHY_API_KEY",
+                "\"${buildproperty("giphy.api.key", "GIPHY_API_KEY") ?: ""}\""
             )
         }
     }
@@ -224,6 +234,9 @@ dependencies {
     implementation(libs.glide.compose)
     ksp(libs.glide.ksp)
 
+    // Giphy GIF picker — second GIF source alongside the self-hosted gifbox.
+    implementation("com.giphy.sdk:ui:2.5.4")
+
     implementation(libs.aboutlibraries.core)
 
     implementation(libs.sentry.android)
@@ -302,7 +315,8 @@ aboutLibraries {
         "The 3-Clause BSD License",
         "BSD License",
         "Public Domain",
-        "ML Kit Terms of Service"
+        "ML Kit Terms of Service",
+        "MPL-2.0"
     )
     configPath = "compliance"
 }
