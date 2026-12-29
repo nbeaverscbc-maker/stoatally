@@ -3,7 +3,7 @@
 A detailed changelog of every modification made to this fork for our home
 lab, newest work first. Baseline: the `tribixbite/stoatally` fork of
 `stoatchat/for-android` (AGPL; upstream dormant since 2026-02-28).
-Current version: **1.21** (versionCode 1003413), branch `dev`.
+Current version: **1.22** (versionCode 1003414), branch `dev`.
 
 Companion to the upstream
 [fork-changes page](https://tribixbite.github.io/stoatally/reference/fork-changes/)
@@ -244,6 +244,14 @@ APK can extract them). Replaced the baked key with a BYO setting:
   the `AndroidView` factory, so no startup configure is needed.
 - `stoatbuild.properties` `giphy.api.key` emptied — no build (store or
   GitHub) carries a key; fresh clones are BYO-only automatically.
+
+### 3.13 "APIs" settings section (2026-12-29, dev23, versionName 1.22)
+Moved the Giphy key field out of Chat settings into a dedicated
+Settings -> APIs screen (`ApisSettingsScreen.kt`, route `settings/apis`,
+new entry in the settings list with an id-card icon and "Bring-your-own
+API keys" subtitle). The section is the home for future third-party
+keys; storage and picker behavior are unchanged from 3.12. The PWA
+mirrors this with its own APIs settings page.
 
 ---
 

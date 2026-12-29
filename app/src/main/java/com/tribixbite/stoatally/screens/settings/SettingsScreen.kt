@@ -346,6 +346,28 @@ fun SettingsScreen(
 
                     ListItem(
                         headlineContent = {
+                            Text(text = "APIs")
+                        },
+                        supportingContent = {
+                            Text(text = "Bring-your-own API keys")
+                        },
+                        leadingContent = {
+                            SettingsIcon {
+                                Icon(
+                                    painter = painterResource(R.drawable.icn_id_card_24dp),
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .testTag("settings_view_apis")
+                            .clickable {
+                                navController.navigate("settings/apis")
+                            }
+                    )
+
+                    ListItem(
+                        headlineContent = {
                             Text(
                                 text = stringResource(id = R.string.bot_management_title)
                             )

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -19,17 +18,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
@@ -47,28 +42,9 @@ import com.tribixbite.stoatally.api.settings.SpecialEmbedSettings
 import com.tribixbite.stoatally.api.settings.SyncedSettings
 import com.tribixbite.stoatally.composables.generic.ListHeader
 import com.tribixbite.stoatally.composables.generic.RadioItem
-import com.tribixbite.stoatally.settings.providers.GiphyKeyStorageProvider
 import kotlinx.coroutines.launch
 
 class ChatSettingsScreenViewModel : ViewModel() {
-    // BYO Giphy API key (device-local, Settings -> Chat). Blank => the GIF
-    // picker's Giphy tab stays hidden; gifbox is unaffected.
-    var giphyKey by mutableStateOf("")
-        private set
-
-    init {
-        viewModelScope.launch {
-            giphyKey = GiphyKeyStorageProvider.getSavedKey().orEmpty()
-        }
-    }
-
-    fun updateGiphyKey(next: String) {
-        // API keys never contain whitespace; strip paste artifacts.
-        val cleaned = next.replace(Regex("\\s+"), "")
-        giphyKey = cleaned
-        viewModelScope.launch { GiphyKeyStorageProvider.setKey(cleaned) }
-    }
-
     fun updateMessageReplyStyle(next: MessageReplyStyle) {
         viewModelScope.launch {
             SyncedSettings.updateAndroid(SyncedSettings.android.copy(messageReplyStyle = next.name))
@@ -269,32 +245,6 @@ fun ChatSettingsScreen(
                             )
                         )
                     }
-                )
-            }
-
-            ListHeader {
-                Text(text = "Giphy")
-            }
-
-            Text(
-                "Paste your Giphy Android SDK key to enable the Giphy tab in the " +
-                    "GIF picker. Free keys at developers.giphy.com. Stored on this " +
-                    "device only.",
-                modifier = Modifier
-                    .padding(vertical = 8.dp, horizontal = 16.dp),
-            )
-
-            Column(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 24.dp),
-            ) {
-                OutlinedTextField(
-                    value = viewModel.giphyKey,
-                    onValueChange = { viewModel.updateGiphyKey(it) },
-                    label = { Text("Giphy API key") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

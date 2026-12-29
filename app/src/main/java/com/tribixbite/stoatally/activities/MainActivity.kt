@@ -118,6 +118,7 @@ import com.tribixbite.stoatally.screens.register.RegisterGreetingScreen
 import com.tribixbite.stoatally.screens.register.RegisterVerifyScreen
 import com.tribixbite.stoatally.screens.services.DiscoverScreen
 import com.tribixbite.stoatally.screens.settings.AppearanceSettingsScreen
+import com.tribixbite.stoatally.screens.settings.ApisSettingsScreen
 import com.tribixbite.stoatally.screens.settings.ChangelogsSettingsScreen
 import com.tribixbite.stoatally.screens.settings.ChatSettingsScreen
 import com.tribixbite.stoatally.screens.settings.VoiceVideoSettingsScreen
@@ -862,6 +863,7 @@ fun AppEntrypoint(
                     composable("settings/voice-video") { VoiceVideoSettingsScreen(navController) }
                     composable("settings/landing") { LandingSettingsScreen(navController) }
                     composable("settings/chat") { ChatSettingsScreen(navController) }
+                    composable("settings/apis") { ApisSettingsScreen(navController) }
                     composable("settings/debug") { DebugSettingsScreen(navController) }
                     composable("settings/experiments") { ExperimentsSettingsScreen(navController) }
                     composable("settings/changelogs") { ChangelogsSettingsScreen(navController) }
