@@ -19,10 +19,11 @@ class StoatApplication : Application() {
         super.onCreate()
         AndroidLogcatLogger.installOnDebuggableApp(this, minPriority = LogPriority.VERBOSE)
 
-        // Initialise the Giphy SDK so the Giphy GIF source works alongside
-        // gifbox. The key lives in stoatbuild.properties (git-ignored) and is
-        // surfaced via BuildConfig; if it's unset we skip init instead of
-        // crashing — gifbox keeps working either way.
+        // Giphy SDK init. Shipped builds carry NO key — users bring their own
+        // (Settings -> Chat) and the GIF picker configures the SDK when it
+        // opens. This startup configure only applies to local builds that
+        // bake a key in via stoatbuild.properties (git-ignored); gifbox works
+        // either way.
         if (!BuildConfig.GIPHY_API_KEY.isNullOrBlank()) {
             runCatching { Giphy.configure(this, BuildConfig.GIPHY_API_KEY, true) }
         }

@@ -37,15 +37,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.giphy.sdk.core.models.Media
 import com.giphy.sdk.ui.GPHContentType
+import com.giphy.sdk.ui.Giphy
 import com.giphy.sdk.ui.GPHSettings
 import com.giphy.sdk.ui.themes.GPHTheme
 import com.giphy.sdk.ui.views.dialogview.GiphyDialogView
 import com.giphy.sdk.ui.views.dialogview.setup
-import com.tribixbite.stoatally.BuildConfig
 import com.tribixbite.stoatally.R
 import com.tribixbite.stoatally.api.gifbox.GifboxApi
 import com.tribixbite.stoatally.api.gifbox.GifboxGif
 import com.tribixbite.stoatally.composables.generic.RemoteImage
+import com.tribixbite.stoatally.settings.providers.GiphyKeyStorageProvider
 import kotlinx.coroutines.delay
 
 /** Which GIF backend the picker is currently showing. */
@@ -66,9 +67,14 @@ fun GifPickerSheet(
     onSendGif: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // The Giphy tab only makes sense when an SDK key is configured; hide it
-    // otherwise so we never show a dead picker. gifbox always works.
-    val giphyEnabled = !BuildConfig.GIPHY_API_KEY.isNullOrBlank()
+    // BYO key (Settings -> Chat) wins; a build-time key (empty in shipped
+    // builds) is the fallback. No key anywhere => Giphy tab hidden so we never
+    // show a dead picker. gifbox always works.
+    var giphyKey by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        giphyKey = GiphyKeyStorageProvider.getEffectiveKey()
+    }
+    val giphyEnabled = !giphyKey.isNullOrBlank()
 
     var source by remember { mutableStateOf(GifSource.Gifbox) }
     var query by remember { mutableStateOf("") }
@@ -183,6 +189,13 @@ fun GifPickerSheet(
                 // plain View. Selecting a GIF sends its URL and dismisses.
                 AndroidView(
                     factory = { ctx ->
+                        // BYO flow: shipped builds configure nothing at startup,
+                        // so (re)configure the SDK with the effective key before
+                        // building the dialog view.
+                        val key = giphyKey
+                        if (!key.isNullOrBlank()) {
+                            runCatching { Giphy.configure(ctx, key, true) }
+                        }
                         val settings = GPHSettings(
                             theme = GPHTheme.Automatic,
                             stickerColumnCount = 3,

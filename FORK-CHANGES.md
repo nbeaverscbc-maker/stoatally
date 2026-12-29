@@ -3,7 +3,7 @@
 A detailed changelog of every modification made to this fork for our home
 lab, newest work first. Baseline: the `tribixbite/stoatally` fork of
 `stoatchat/for-android` (AGPL; upstream dormant since 2026-02-28).
-Current version: **1.19** (versionCode 1003411), branch `dev`.
+Current version: **1.21** (versionCode 1003413), branch `dev`.
 
 Companion to the upstream
 [fork-changes page](https://tribixbite.github.io/stoatally/reference/fork-changes/)
@@ -221,6 +221,29 @@ a "Copy" text button in its header row: copies the block's full text to the
 clipboard and shows the standard "Copied to clipboard" toast, matching the
 message context menu's copy pattern. Text button rather than an icon because
 the app ships only material-icons-core (no ContentCopy glyph).
+
+### 3.11 Giphy SDK picker (2026-12-29, dev21, versionName 1.20)
+Second GIF source alongside gifbox: official `com.giphy.sdk:ui:2.5.4`
+(MPL-2.0, allowlisted in aboutLibraries). `GifPickerSheet.kt` grew a
+Gifbox | Giphy FilterChip toggle; the Giphy tab embeds `GiphyDialogView`
+in an `AndroidView` and sending works exactly like gifbox (selection
+sends the original .gif URL; the server embeds it). At this version the
+key was build-time only — see 3.12 for the BYO replacement.
+
+### 3.12 Bring-your-own Giphy API key (2026-12-29, dev22, versionName 1.21)
+Personal-use SDK keys must not ship inside the APK (anyone holding the
+APK can extract them). Replaced the baked key with a BYO setting:
+- New `settings/providers/GiphyKeyStorageProvider.kt`: device-local key
+  in the `revolt_kv` DataStore (same pattern as
+  AgeGateUnlockedStorageProvider). `getEffectiveKey()` = saved key, else
+  build-time fallback (empty in shipped builds).
+- `ChatSettingsScreen`: "Giphy API key" field — whitespace-stripped on
+  paste, blank removes the key.
+- `GifPickerSheet`: resolves the effective key when the sheet opens;
+  Giphy tab hidden without a key; the SDK is configured from the key in
+  the `AndroidView` factory, so no startup configure is needed.
+- `stoatbuild.properties` `giphy.api.key` emptied — no build (store or
+  GitHub) carries a key; fresh clones are BYO-only automatically.
 
 ---
 
