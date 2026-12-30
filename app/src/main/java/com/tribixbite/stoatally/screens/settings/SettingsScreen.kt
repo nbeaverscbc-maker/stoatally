@@ -346,6 +346,28 @@ fun SettingsScreen(
 
                     ListItem(
                         headlineContent = {
+                            Text(text = "AI Chat")
+                        },
+                        supportingContent = {
+                            Text(text = "Talk to your local LLM")
+                        },
+                        leadingContent = {
+                            SettingsIcon {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_robot_24dp),
+                                    contentDescription = null,
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .testTag("settings_view_aichat")
+                            .clickable {
+                                navController.navigate("ai-chat")
+                            }
+                    )
+
+                    ListItem(
+                        headlineContent = {
                             Text(text = "APIs")
                         },
                         supportingContent = {

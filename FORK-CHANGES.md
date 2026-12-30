@@ -3,7 +3,7 @@
 A detailed changelog of every modification made to this fork for our home
 lab, newest work first. Baseline: the `tribixbite/stoatally` fork of
 `stoatchat/for-android` (AGPL; upstream dormant since 2026-02-28).
-Current version: **1.24** (versionCode 1003416), branch `dev`.
+Current version: **1.25** (versionCode 1003417), branch `dev`.
 
 Companion to the upstream
 [fork-changes page](https://tribixbite.github.io/stoatally/reference/fork-changes/)
@@ -282,6 +282,22 @@ with the same list in its APIs page (pref `llm:endpoints`).
 - PWA caveat: browsers block http endpoints from https pages (mixed
   content) and require CORS headers on the server; the test button
   surfaces this as a clear error. Android has no such limits.
+
+### 3.16 AI Chat screen + Strata auth fix (2026-12-29, dev26, versionName 1.25)
+
+- New **AI Chat** screen (Settings -> AI Chat, route `ai-chat`): chat
+  directly with the LLM endpoints configured in Settings > APIs. OpenAI
+  messages format with a fixed system prompt, last 40 messages sent per
+  request, device-local history (pref `ai_chat_messages_v1`, capped at
+  200 messages), clear-chat action, endpoint picker chips when several
+  endpoints are saved, and an empty state linking to the APIs settings.
+- Requests go to `{base}/v1/chat/completions`; auth tries
+  `Authorization: Bearer` first and falls back to `X-API-Key`.
+  Discovered 2026-12-29: the Strata server rejects Bearer with 401 and
+  accepts X-API-Key, so Strata-preset endpoints try X-API-Key first. The
+  endpoints Test button uses the same fallback order.
+- Read timeout 180 s for slow local generation; errors surface as ⚠
+  bubbles and never include key material.
 
 ---
 

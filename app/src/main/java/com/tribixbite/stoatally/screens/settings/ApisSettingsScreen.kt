@@ -370,7 +370,7 @@ class ApisSettingsScreenViewModel : ViewModel() {
         savedFlag = true
     }
 
-    /** GET {base}/v1/models with the Bearer key; reports models, latency or the error. */
+    /** GET {base}/v1/models; tries Bearer then X-API-Key (Strata); reports models, latency or the error. */
     fun testEndpoint(endpoint: LlmEndpoint) {
         val url = modelsUrl(endpoint.baseUrl)
         if (url == null) {
@@ -382,37 +382,39 @@ class ApisSettingsScreenViewModel : ViewModel() {
             val result = withContext(Dispatchers.IO) {
                 try {
                     val t0 = System.currentTimeMillis()
-                    val request = Request.Builder().url(url).apply {
-                        if (endpoint.apiKey.isNotBlank()) {
-                            header("Authorization", "Bearer ${endpoint.apiKey}")
-                        }
-                    }.build()
-                    OkHttpClient().newCall(request).execute().use { resp ->
+                    val client = OkHttpClient()
+                    var lastCode = 0
+                    for (headers in authVariants(endpoint)) {
+                        val request = Request.Builder().url(url).apply {
+                            headers.forEach { (k, v) -> header(k, v) }
+                        }.build()
+                        val resp = client.newCall(request).execute()
                         val ms = System.currentTimeMillis() - t0
-                        if (!resp.isSuccessful) {
-                            if (resp.code == 401 || resp.code == 403) {
-                                "✗ HTTP ${resp.code} - key rejected · ${ms} ms"
-                            } else {
-                                "✗ HTTP ${resp.code} · ${ms} ms"
+                        resp.use {
+                            if (it.isSuccessful) {
+                                val models: List<String> = runCatching {
+                                    StoatJson.parseToJsonElement(it.body?.string().orEmpty())
+                                        .jsonObject["data"]?.jsonArray
+                                        ?.mapNotNull { entry ->
+                                            entry.jsonObject["id"]?.jsonPrimitive?.contentOrNull
+                                        }
+                                        .orEmpty()
+                                }.getOrDefault(emptyList())
+                                val names = if (models.isEmpty()) {
+                                    ""
+                                } else {
+                                    ": " + models.take(3).joinToString(", ") +
+                                        if (models.size > 3) " +${models.size - 3} more" else ""
+                                }
+                                return@withContext "✓ ${models.size} model${if (models.size == 1) "" else "s"}$names · ${ms} ms"
                             }
-                        } else {
-                            val models: List<String> = runCatching {
-                                StoatJson.parseToJsonElement(resp.body?.string().orEmpty())
-                                    .jsonObject["data"]?.jsonArray
-                                    ?.mapNotNull {
-                                        it.jsonObject["id"]?.jsonPrimitive?.contentOrNull
-                                    }
-                                    .orEmpty()
-                            }.getOrDefault(emptyList())
-                            val names = if (models.isEmpty()) {
-                                ""
-                            } else {
-                                ": " + models.take(3).joinToString(", ") +
-                                    if (models.size > 3) " +${models.size - 3} more" else ""
+                            if (it.code != 401 && it.code != 403) {
+                                return@withContext "✗ HTTP ${it.code} · ${ms} ms"
                             }
-                            "✓ ${models.size} model${if (models.size == 1) "" else "s"}$names · ${ms} ms"
+                            lastCode = it.code
                         }
                     }
+                    "✗ HTTP $lastCode - key rejected (tried Bearer and X-API-Key) · ${System.currentTimeMillis() - t0} ms"
                 } catch (e: Exception) {
                     "✗ ${e.message ?: e.javaClass.simpleName}"
                 }
@@ -429,6 +431,14 @@ class ApisSettingsScreenViewModel : ViewModel() {
             if (b.isEmpty()) return null
             if (!b.endsWith("/v1")) b += "/v1"
             return "$b/models"
+        }
+
+        /** Auth header variants to try, most likely first; Strata uses X-API-Key. */
+        fun authVariants(endpoint: LlmEndpoint): List<Map<String, String>> {
+            if (endpoint.apiKey.isBlank()) return listOf(emptyMap())
+            val bearer = mapOf("Authorization" to "Bearer ${endpoint.apiKey}")
+            val xKey = mapOf("X-API-Key" to endpoint.apiKey)
+            return if (endpoint.backend == "strata") listOf(xKey, bearer) else listOf(bearer, xKey)
         }
     }
 }
