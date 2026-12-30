@@ -40,6 +40,12 @@ data class ChatChoice(val message: ApiMsg? = null)
 @Serializable
 data class ChatError(val message: String? = null, val type: String? = null)
 
+@Serializable
+data class ModelsResponse(val data: List<ModelEntry>? = null)
+
+@Serializable
+data class ModelEntry(val id: String? = null)
+
 /**
  * Minimal OpenAI-compatible chat client shared by the AI Chat screen and the
  * channel history Q&A. Auth tries Bearer first, then X-API-Key (Strata's
@@ -63,6 +69,41 @@ object LlmClient {
         return if (endpoint.backend == "strata") listOf(xKey, bearer) else listOf(bearer, xKey)
     }
 
+    /**
+     * If the endpoint has no model configured, ask the server which models it
+     * serves and use the first one (Strata, Ollama, vLLM and llama.cpp all
+     * list theirs at /models). Returns null when the server lists none or is
+     * unreachable. Never logs key material.
+     */
+    fun resolveModel(endpoint: LlmEndpoint): String? {
+        val base = endpoint.baseUrl.trim().trimEnd('/')
+        if (base.isEmpty()) return null
+        val modelsUrl = if (base.endsWith("/v1")) "$base/models" else "$base/v1/models"
+        val client = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .build()
+        for (headers in authVariants(endpoint)) {
+            val req = Request.Builder()
+                .url(modelsUrl)
+                .get()
+                .apply { headers.forEach { (k, v) -> header(k, v) } }
+                .build()
+            val resp = runCatching { client.newCall(req).execute() }.getOrNull() ?: continue
+            resp.use { r ->
+                if (r.isSuccessful) {
+                    val text = r.body?.string().orEmpty()
+                    val parsed = runCatching {
+                        StoatJson.decodeFromString<ModelsResponse>(text)
+                    }.getOrNull()
+                    val first = parsed?.data?.firstOrNull()?.id
+                    if (!first.isNullOrBlank()) return first.trim()
+                }
+            }
+        }
+        return null
+    }
+
     /** AI Chat variant: fixed system prompt + the last [HISTORY_LIMIT] messages. */
     fun askChat(endpoint: LlmEndpoint, history: List<AiChatMessage>): Pair<String?, String> {
         val msgs = buildList {
@@ -79,13 +120,17 @@ object LlmClient {
      * side is non-null. Errors never contain key material.
      */
     fun request(endpoint: LlmEndpoint, apiMessages: List<ApiMsg>): Pair<String?, String> {
-        if (endpoint.model.isBlank()) {
-            return null to "No model set on this endpoint - add one in Settings > APIs"
-        }
         val url = chatUrl(endpoint.baseUrl)
             ?: return null to "No base URL set on this endpoint"
+        var model = endpoint.model.trim()
+        if (model.isEmpty()) {
+            model = resolveModel(endpoint).orEmpty()
+        }
+        if (model.isEmpty()) {
+            return null to "No model set on this endpoint and the server listed none - add one in Settings > APIs"
+        }
         val body = StoatJson.encodeToString(
-            ChatRequest(model = endpoint.model, messages = apiMessages)
+            ChatRequest(model = model, messages = apiMessages)
         ).toRequestBody("application/json".toMediaType())
         val client = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)

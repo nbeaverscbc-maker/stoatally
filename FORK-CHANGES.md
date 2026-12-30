@@ -314,6 +314,17 @@ with the same list in its APIs page (pref `llm:endpoints`).
   search (top-bar search icon -> `search/{channelId}` route,
   `api/routes/channel/Search.kt`).
 
+### 3.18 Sidebar AI Chat entry + model auto-detect (2026-12-30, dev28, versionName 1.27)
+
+- AI Chat button now lives directly below the Home button in the channel
+  side drawer (robot icon), mirroring the sparkle entry in the web
+  server rail; opens the existing `ai-chat` screen.
+- `LlmClient.resolveModel()`: when an endpoint's model field is blank,
+  the server's `/models` endpoint is queried and the first listed model
+  is used (Strata, Ollama, vLLM and llama.cpp all list theirs there) -
+  no more "No model set" errors on correctly configured servers.
+  Benefits AI Chat and channel history Q&A alike.
+
 ---
 
 ## 4. Server-side changes (our Stoat instance, not in this APK)

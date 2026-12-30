@@ -261,6 +261,27 @@ fun ChannelSideDrawer(
                             )
                         }
                     }
+                    // AI Chat button (web parity): sits directly below the Home
+                    // button, mirroring the sparkle entry in the web server
+                    // rail. Opens the in-app AI chat screen.
+                    Box(
+                        Modifier
+                            .padding(8.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                topNav.navigate("ai-chat")
+                                scope.launch {
+                                    drawerState?.close()
+                                }
+                            }
+                            .size(48.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_robot_24dp),
+                            contentDescription = "AI Chat"
+                        )
+                    }
                     UserAvatar(
                         username = StoatAPI.userCache[StoatAPI.selfId]?.let {
                             User.resolveDefaultName(
