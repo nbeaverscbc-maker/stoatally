@@ -25,10 +25,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,11 +40,24 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.tribixbite.stoatally.R
+import com.tribixbite.stoatally.api.StoatJson
 import com.tribixbite.stoatally.composables.generic.ListHeader
 import com.tribixbite.stoatally.settings.providers.GiphyKeyStorageProvider
 import com.tribixbite.stoatally.settings.providers.LlmEndpoint
 import com.tribixbite.stoatally.settings.providers.LlmEndpointsStorageProvider
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
+import okhttp3.Request
+
+private val TestOkGreen = Color(0xFF2E7D32)
+private val TestErrRed = Color(0xFFB3261E)
+private val UnsavedAmber = Color(0xFF9A6700)
 
 /** Backend options for LLM endpoints; all speak /v1/chat/completions. */
 private val LLM_BACKENDS = listOf(
@@ -56,11 +71,13 @@ private val LLM_BACKENDS = listOf(
 /**
  * Settings -> APIs: bring-your-own API keys and LLM endpoints.
  *
- * Giphy: key for the GIF picker's Giphy tab (see GifPickerSheet).
- * LLM endpoints: named OpenAI-compatible servers (Ollama, vLLM,
- * llama.cpp, Strata, other) for future chat-AI features. Both are stored
- * device-local only; nothing calls an endpoint yet - this is the
- * configuration half of the integration.
+ * Giphy: key for the GIF picker's Giphy tab (see GifPickerSheet); saved
+ * as you type. LLM endpoints: named OpenAI-compatible servers (Ollama,
+ * vLLM, llama.cpp, Strata, other). The list edits a local draft;
+ * "Save endpoints" persists it and confirms. "Test connection" does a
+ * GET /v1/models against the draft values so you can verify before
+ * saving. Everything is stored device-local only; keys are never
+ * uploaded.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -134,21 +151,25 @@ fun ApisSettingsScreen(
 
             Text(
                 "Add OpenAI-compatible LLM servers - Ollama (port 11434), vLLM " +
-                    "(8000), llama-server (8080), Strata, or any other. Stored on " +
-                    "this device only; keys are never uploaded. Nothing calls " +
-                    "these yet - chat AI features will use them when they land.",
+                    "(8000), llama-server (8080), Strata, or any other. Use " +
+                    "\"Test connection\" to verify an endpoint, then \"Save " +
+                    "endpoints\". Stored on this device only; keys are never " +
+                    "uploaded.",
                 modifier = Modifier
                     .padding(vertical = 8.dp, horizontal = 16.dp),
             )
 
-            for (endpoint in viewModel.endpoints) {
+            for (endpoint in viewModel.draft) {
                 LlmEndpointCard(
                     endpoint = endpoint,
+                    testResult = viewModel.testResults[endpoint.id],
+                    testing = viewModel.testingIds[endpoint.id] == true,
                     onLabelChange = { v -> viewModel.updateEndpoint(endpoint.id) { it.copy(label = v) } },
                     onBackendChange = { v -> viewModel.updateEndpoint(endpoint.id) { it.copy(backend = v) } },
                     onUrlChange = { v -> viewModel.updateEndpoint(endpoint.id) { it.copy(baseUrl = v) } },
                     onKeyChange = { v -> viewModel.updateEndpoint(endpoint.id) { it.copy(apiKey = v) } },
                     onModelChange = { v -> viewModel.updateEndpoint(endpoint.id) { it.copy(model = v) } },
+                    onTest = { viewModel.testEndpoint(endpoint) },
                     onRemove = { viewModel.removeEndpoint(endpoint.id) },
                 )
             }
@@ -165,6 +186,23 @@ fun ApisSettingsScreen(
                 Text("Add endpoint")
             }
 
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                Button(
+                    onClick = { viewModel.saveDraft() },
+                    enabled = viewModel.dirty,
+                ) {
+                    Text("Save endpoints")
+                }
+                Spacer(Modifier.width(12.dp))
+                when {
+                    viewModel.dirty -> Text("Unsaved changes", color = UnsavedAmber)
+                    viewModel.savedFlag -> Text("Saved ✓", color = TestOkGreen)
+                }
+            }
+
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -173,11 +211,14 @@ fun ApisSettingsScreen(
 @Composable
 private fun LlmEndpointCard(
     endpoint: LlmEndpoint,
+    testResult: String?,
+    testing: Boolean,
     onLabelChange: (String) -> Unit,
     onBackendChange: (String) -> Unit,
     onUrlChange: (String) -> Unit,
     onKeyChange: (String) -> Unit,
     onModelChange: (String) -> Unit,
+    onTest: () -> Unit,
     onRemove: () -> Unit,
 ) {
     Column(
@@ -247,23 +288,53 @@ private fun LlmEndpointCard(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        Spacer(Modifier.height(8.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = onTest, enabled = !testing) {
+                Text(if (testing) "Testing..." else "Test connection")
+            }
+            val result = testResult
+            if (result != null) {
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    result,
+                    color = if (result.startsWith("✓")) TestOkGreen else TestErrRed,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
     }
 }
 
 class ApisSettingsScreenViewModel : ViewModel() {
     // BYO Giphy API key (device-local). Blank => the GIF picker's Giphy tab
-    // stays hidden; gifbox is unaffected.
+    // stays hidden; gifbox is unaffected. Saved as you type.
     var giphyKey by mutableStateOf("")
         private set
 
-    // Device-local LLM endpoints (Settings -> APIs).
+    // Saved LLM endpoints (persisted) and the editable draft copy.
     var endpoints by mutableStateOf<List<LlmEndpoint>>(emptyList())
         private set
+    var draft by mutableStateOf<List<LlmEndpoint>>(emptyList())
+        private set
+
+    var savedFlag by mutableStateOf(false)
+        private set
+
+    // Per-endpoint test state: result text and in-flight flag.
+    val testResults = mutableStateMapOf<String, String>()
+    val testingIds = mutableStateMapOf<String, Boolean>()
+
+    val dirty: Boolean
+        get() = draft != endpoints
 
     init {
         viewModelScope.launch {
             giphyKey = GiphyKeyStorageProvider.getSavedKey().orEmpty()
             endpoints = LlmEndpointsStorageProvider.getEndpoints()
+            draft = endpoints
         }
     }
 
@@ -274,22 +345,90 @@ class ApisSettingsScreenViewModel : ViewModel() {
         viewModelScope.launch { GiphyKeyStorageProvider.setKey(cleaned) }
     }
 
+    private fun mutateDraft(transform: (List<LlmEndpoint>) -> List<LlmEndpoint>) {
+        draft = transform(draft)
+        savedFlag = false
+    }
+
     fun addEndpoint() {
-        val id = "${System.currentTimeMillis()}-${endpoints.size}"
-        val next = endpoints + LlmEndpoint(id = id)
-        endpoints = next
-        viewModelScope.launch { LlmEndpointsStorageProvider.setEndpoints(next) }
+        val id = "${System.currentTimeMillis()}-${draft.size}"
+        mutateDraft { it + LlmEndpoint(id = id) }
     }
 
     fun updateEndpoint(id: String, transform: (LlmEndpoint) -> LlmEndpoint) {
-        val next = endpoints.map { if (it.id == id) transform(it) else it }
-        endpoints = next
-        viewModelScope.launch { LlmEndpointsStorageProvider.setEndpoints(next) }
+        mutateDraft { list -> list.map { if (it.id == id) transform(it) else it } }
     }
 
     fun removeEndpoint(id: String) {
-        val next = endpoints.filterNot { it.id == id }
+        mutateDraft { list -> list.filterNot { it.id == id } }
+    }
+
+    fun saveDraft() {
+        val next = draft
         endpoints = next
         viewModelScope.launch { LlmEndpointsStorageProvider.setEndpoints(next) }
+        savedFlag = true
+    }
+
+    /** GET {base}/v1/models with the Bearer key; reports models, latency or the error. */
+    fun testEndpoint(endpoint: LlmEndpoint) {
+        val url = modelsUrl(endpoint.baseUrl)
+        if (url == null) {
+            testResults[endpoint.id] = "✗ Enter a base URL first"
+            return
+        }
+        testingIds[endpoint.id] = true
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val t0 = System.currentTimeMillis()
+                    val request = Request.Builder().url(url).apply {
+                        if (endpoint.apiKey.isNotBlank()) {
+                            header("Authorization", "Bearer ${endpoint.apiKey}")
+                        }
+                    }.build()
+                    OkHttpClient().newCall(request).execute().use { resp ->
+                        val ms = System.currentTimeMillis() - t0
+                        if (!resp.isSuccessful) {
+                            if (resp.code == 401 || resp.code == 403) {
+                                "✗ HTTP ${resp.code} - key rejected · ${ms} ms"
+                            } else {
+                                "✗ HTTP ${resp.code} · ${ms} ms"
+                            }
+                        } else {
+                            val models: List<String> = runCatching {
+                                StoatJson.parseToJsonElement(resp.body?.string().orEmpty())
+                                    .jsonObject["data"]?.jsonArray
+                                    ?.mapNotNull {
+                                        it.jsonObject["id"]?.jsonPrimitive?.contentOrNull
+                                    }
+                                    .orEmpty()
+                            }.getOrDefault(emptyList())
+                            val names = if (models.isEmpty()) {
+                                ""
+                            } else {
+                                ": " + models.take(3).joinToString(", ") +
+                                    if (models.size > 3) " +${models.size - 3} more" else ""
+                            }
+                            "✓ ${models.size} model${if (models.size == 1) "" else "s"}$names · ${ms} ms"
+                        }
+                    }
+                } catch (e: Exception) {
+                    "✗ ${e.message ?: e.javaClass.simpleName}"
+                }
+            }
+            testResults[endpoint.id] = result
+            testingIds[endpoint.id] = false
+        }
+    }
+
+    companion object {
+        /** Normalise a base URL to a /v1/models URL; null when blank. */
+        fun modelsUrl(base: String): String? {
+            var b = base.trim().trimEnd('/')
+            if (b.isEmpty()) return null
+            if (!b.endsWith("/v1")) b += "/v1"
+            return "$b/models"
+        }
     }
 }

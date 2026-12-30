@@ -64,8 +64,8 @@ android {
         applicationId = "com.tribixbite.stoatally"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = Integer.parseInt("001_003_415".replace("_", ""), 10)
-        versionName = "1.23"
+        versionCode = Integer.parseInt("001_003_416".replace("_", ""), 10)
+        versionName = "1.24"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

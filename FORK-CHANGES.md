@@ -3,7 +3,7 @@
 A detailed changelog of every modification made to this fork for our home
 lab, newest work first. Baseline: the `tribixbite/stoatally` fork of
 `stoatchat/for-android` (AGPL; upstream dormant since 2026-02-28).
-Current version: **1.23** (versionCode 1003415), branch `dev`.
+Current version: **1.24** (versionCode 1003416), branch `dev`.
 
 Companion to the upstream
 [fork-changes page](https://tribixbite.github.io/stoatally/reference/fork-changes/)
@@ -263,6 +263,25 @@ revolt_kv (`LlmEndpointsStorageProvider`, pref `llm_endpoints_json_v1`),
 device-local only. Nothing calls an endpoint yet - this is the
 configuration half of a future chat-AI integration. The PWA mirrors this
 with the same list in its APIs page (pref `llm:endpoints`).
+
+### 3.15 Endpoint test button + explicit save (2026-12-29, dev25, versionName 1.24)
+
+- Per-endpoint **Test connection** button (Settings -> APIs) on both
+  surfaces: normalises the base URL to `/v1/models`, sends it with the
+  Bearer key, and reports model count/names, HTTP status (401/403 flagged
+  as "key rejected"), and latency. Android tests the draft values before
+  saving.
+- The endpoint list now edits a **draft**; **Save endpoints** persists it
+  and shows a **Saved ✓** confirmation, with an "Unsaved changes" hint
+  while dirty. Giphy key stays auto-saved.
+- `network_security_config.xml` gained `<base-config
+  cleartextTrafficPermitted="true" />`: BYO LLM endpoints are arbitrary
+  LAN hosts over plain http and Android blocks cleartext by default.
+  HTTPS certificate verification is unchanged; only plaintext to
+  user-configured hosts is allowed.
+- PWA caveat: browsers block http endpoints from https pages (mixed
+  content) and require CORS headers on the server; the test button
+  surfaces this as a clear error. Android has no such limits.
 
 ---
 

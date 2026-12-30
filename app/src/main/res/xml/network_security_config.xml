@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+    <!-- BYO LLM endpoints are arbitrary LAN hosts over plain http; Android
+         blocks cleartext by default. HTTPS cert verification unchanged. -->
+    <base-config cleartextTrafficPermitted="true" />
     <domain-config>
         <domain includeSubdomains="true">stoatusercontent.com</domain>
         <trust-anchors>
