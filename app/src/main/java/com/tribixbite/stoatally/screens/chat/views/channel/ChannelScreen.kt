@@ -729,6 +729,18 @@ fun ChannelScreen(
                                 contentDescription = stringResource(R.string.search_messages)
                             )
                         }
+                        IconButton(onClick = {
+                            scope.launch {
+                                ActionChannel.send(
+                                    Action.TopNavigate("ask-ai/$channelId")
+                                )
+                            }
+                        }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_robot_24dp),
+                                contentDescription = "Ask AI about this channel",
+                            )
+                        }
                     }
                 )
             }

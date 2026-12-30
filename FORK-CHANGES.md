@@ -3,7 +3,7 @@
 A detailed changelog of every modification made to this fork for our home
 lab, newest work first. Baseline: the `tribixbite/stoatally` fork of
 `stoatchat/for-android` (AGPL; upstream dormant since 2026-02-28).
-Current version: **1.25** (versionCode 1003417), branch `dev`.
+Current version: **1.26** (versionCode 1003418), branch `dev`.
 
 Companion to the upstream
 [fork-changes page](https://tribixbite.github.io/stoatally/reference/fork-changes/)
@@ -298,6 +298,21 @@ with the same list in its APIs page (pref `llm:endpoints`).
   endpoints Test button uses the same fallback order.
 - Read timeout 180 s for slow local generation; errors surface as ⚠
   bubbles and never include key material.
+
+### 3.17 Channel history Q&A (2026-12-29, dev27, versionName 1.26)
+
+- New **Ask AI about this channel** screen (robot icon in the channel top
+  bar, route `ask-ai/{channelId}`): fetches the last 100 messages of the
+  open channel with usernames, sends them as `username: message` context
+  plus the typed question to the configured LLM endpoint, and shows the
+  answer in-app. Nothing is posted to the channel; context capped at ~24k
+  characters, oldest-first via ULID sort.
+- LLM request code extracted from AiChatScreen into shared
+  `screens/aichat/LlmClient.kt` (same Bearer/X-API-Key fallback order,
+  Strata-first); AiChatScreen now calls `LlmClient.askChat`.
+- Chat search needed no work: the fork already ships server-side message
+  search (top-bar search icon -> `search/{channelId}` route,
+  `api/routes/channel/Search.kt`).
 
 ---
 

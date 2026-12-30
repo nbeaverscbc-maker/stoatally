@@ -43,43 +43,7 @@ import com.tribixbite.stoatally.settings.providers.LlmEndpointsStorageProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import java.util.concurrent.TimeUnit
 
-private const val SYSTEM_PROMPT =
-    "You are a helpful assistant built into the user's Stoat app. " +
-        "Answer concisely and plainly. If you are unsure, say so."
-
-/** How many past messages are sent to the model per request. */
-private const val HISTORY_LIMIT = 40
-
-@Serializable
-private data class ApiMsg(val role: String, val content: String)
-
-@Serializable
-private data class ChatRequest(
-    val model: String,
-    val messages: List<ApiMsg>,
-    val stream: Boolean = false,
-)
-
-@Serializable
-private data class ChatResponse(
-    val choices: List<ChatChoice>? = null,
-    val error: ChatError? = null,
-)
-
-@Serializable
-private data class ChatChoice(val message: ApiMsg? = null)
-
-@Serializable
-private data class ChatError(val message: String? = null, val type: String? = null)
 
 /**
  * Local AI chat: talks directly to the LLM endpoints configured in
@@ -120,7 +84,7 @@ fun AiChatScreen(navController: NavController) {
         busy = true
         val history = messages.toList()
         scope.launch {
-            val (content, error) = withContext(Dispatchers.IO) { askLlm(ep, history) }
+            val (content, error) = withContext(Dispatchers.IO) { LlmClient.askChat(ep, history) }
             val reply = if (content != null) {
                 AiChatMessage(role = "assistant", content = content, ts = System.currentTimeMillis())
             } else {
@@ -292,72 +256,4 @@ private fun Bubble(message: AiChatMessage) {
             )
         }
     }
-}
-
-/** Normalise a base URL to a /chat/completions URL; null when blank. */
-private fun chatUrl(base: String): String? {
-    var b = base.trim().trimEnd('/')
-    if (b.isEmpty()) return null
-    if (!b.endsWith("/v1")) b += "/v1"
-    return "$b/chat/completions"
-}
-
-/** Auth header variants to try, most likely first; Strata uses X-API-Key. */
-private fun authVariants(endpoint: LlmEndpoint): List<Map<String, String>> {
-    if (endpoint.apiKey.isBlank()) return listOf(emptyMap())
-    val bearer = mapOf("Authorization" to "Bearer ${endpoint.apiKey}")
-    val xKey = mapOf("X-API-Key" to endpoint.apiKey)
-    return if (endpoint.backend == "strata") listOf(xKey, bearer) else listOf(bearer, xKey)
-}
-
-/**
- * One chat completion against [endpoint]. Returns (content, error): exactly
- * one side is non-null. Never logs or throws with key material.
- */
-private fun askLlm(endpoint: LlmEndpoint, history: List<AiChatMessage>): Pair<String?, String> {
-    if (endpoint.model.isBlank()) {
-        return null to "No model set on this endpoint - add one in Settings > APIs"
-    }
-    val url = chatUrl(endpoint.baseUrl) ?: return null to "No base URL set on this endpoint"
-    val apiMessages = buildList {
-        add(ApiMsg(role = "system", content = SYSTEM_PROMPT))
-        history.takeLast(HISTORY_LIMIT).forEach { add(ApiMsg(role = it.role, content = it.content)) }
-    }
-    val body = StoatJson.encodeToString(ChatRequest(model = endpoint.model, messages = apiMessages))
-        .toRequestBody("application/json".toMediaType())
-    val client = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(180, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .build()
-    var lastAuthError = "no response"
-    for (headers in authVariants(endpoint)) {
-        val request = Request.Builder().url(url).post(body).apply {
-            headers.forEach { (k, v) -> header(k, v) }
-        }.build()
-        val resp = client.newCall(request).execute()
-        resp.use {
-            val text = it.body?.string().orEmpty()
-            if (it.isSuccessful) {
-                return runCatching {
-                    val parsed = StoatJson.decodeFromString<ChatResponse>(text)
-                    val content = parsed.choices?.firstOrNull()?.message?.content
-                    if (content.isNullOrBlank()) {
-                        null to "Empty response from the model"
-                    } else {
-                        content to ""
-                    }
-                }.getOrElse { null to "Unreadable response: ${it.message}" }
-            }
-            if (it.code == 401 || it.code == 403) {
-                lastAuthError = "HTTP ${it.code} - key rejected"
-            } else {
-                val serverMsg = runCatching {
-                    StoatJson.decodeFromString<ChatResponse>(text).error?.message
-                }.getOrNull()
-                return null to "HTTP ${it.code}" + if (serverMsg != null) ": $serverMsg" else ""
-            }
-        }
-    }
-    return null to "$lastAuthError (tried Bearer and X-API-Key)"
 }
