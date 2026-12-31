@@ -370,12 +370,6 @@ APKs go to `~/stoat/apk/` (local) and the NAS `hermes/apk/` directory served
 over HTTP on :8899 for phone sideloading. Store publishes via
 `publish-app.sh` (auto-names from versionName).
 
-### 5.5 Discord sounds — personal builds only (licensing)
-A personal build swaps the bundled `sfx_*` call sounds for Discord's classic
-sounds (10 mp3s). That state is **never pushed** — the sounds are swapped
-back to upstream defaults (migration key `sounds_migrated_v3`) before every
-GitHub push. The swap-back/restore procedure lives in the build notes.
-
 ---
 
 ## 6. Repo facts
